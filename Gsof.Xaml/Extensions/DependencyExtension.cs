@@ -128,7 +128,7 @@ namespace Gsof.Xaml.Extensions
             }
 
             BehaviorCollection itemBehaviors = Interaction.GetBehaviors(p_dependencyObject);
-            foreach (var behavior in itemBehaviors.OfType<T>())
+            foreach (var behavior in itemBehaviors.OfType<T>().ToArray())
             {
                 itemBehaviors.Remove(behavior);
             }
