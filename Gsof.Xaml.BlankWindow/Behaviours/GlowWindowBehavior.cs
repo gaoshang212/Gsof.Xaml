@@ -220,10 +220,12 @@ namespace Gsof.Xaml.BlankWindow.Behaviours
 
         private void UpdateCore()
         {
-            Native.RECT rect;
-            if (handle != IntPtr.Zero && Native.UnsafeNativeMethods.GetWindowRect(handle, out rect))
+            if (handle == IntPtr.Zero || left == null) return;
+
+            using var dpi = new Native.PerMonitorDpiScope();
+            if (Native.UnsafeNativeMethods.GetWindowRect(handle, out var rect))
             {
-                if (left != null) left.UpdateCore(rect);
+                left.UpdateCore(rect);
                 if (right != null) right.UpdateCore(rect);
                 if (top != null) top.UpdateCore(rect);
                 if (bottom != null) bottom.UpdateCore(rect);

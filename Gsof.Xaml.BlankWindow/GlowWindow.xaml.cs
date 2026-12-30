@@ -222,16 +222,10 @@ namespace Gsof.Xaml.BlankWindow
 
         public void Update()
         {
-            RECT rect;
             if (Owner.Visibility == Visibility.Hidden
                 || Owner.Visibility == Visibility.Collapsed)
             {
                 Visibility = Owner.Visibility;
-
-                if (ownerHandle != IntPtr.Zero && UnsafeNativeMethods.GetWindowRect(ownerHandle, out rect))
-                {
-                    UpdateCore(rect);
-                }
             }
             else if (Owner.WindowState == WindowState.Normal)
             {
@@ -239,15 +233,19 @@ namespace Gsof.Xaml.BlankWindow
 
                 Visibility = IsGlowing ? Visibility.Visible : Visibility.Collapsed;
                 glow.Visibility = IsGlowing ? Visibility.Visible : Visibility.Collapsed;
-
-                if (ownerHandle != IntPtr.Zero && UnsafeNativeMethods.GetWindowRect(ownerHandle, out rect))
-                {
-                    UpdateCore(rect);
-                }
             }
             else
             {
                 Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (ownerHandle == IntPtr.Zero) return;
+
+            using var dpi = new PerMonitorDpiScope();
+            if (UnsafeNativeMethods.GetWindowRect(ownerHandle, out var rect))
+            {
+                UpdateCore(rect);
             }
         }
 
