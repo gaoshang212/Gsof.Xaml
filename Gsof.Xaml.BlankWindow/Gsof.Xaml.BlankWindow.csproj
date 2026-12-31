@@ -1,17 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net6.0-windows</TargetFramework>
+		<TargetFrameworks>net462;net6.0-windows</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<UseWPF>true</UseWPF>
 		<Authors>gaoshang212</Authors>
 		<Description>Borderless WPF windows with a customizable title bar, native resizing and optional window placement persistence.</Description>
-		<PackageReleaseNotes>BlankWindow now uses ControlzEx and Windows DWM shadows. Use CornerPreference to configure window corners on Windows 11. This release targets .NET 6 for Windows and drops .NET Framework 4.5, 4.6 and .NET 5 support.</PackageReleaseNotes>
+		<PackageReleaseNotes>Restores .NET Framework 4.6.2 support with a dedicated net462 assembly and retains the .NET 6 Windows target.</PackageReleaseNotes>
 		<LangVersion>10.0</LangVersion>
 		<PackageProjectUrl>https://github.com/gaoshang212/Gsof.Xaml</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/gaoshang212/Gsof.Xaml.git</RepositoryUrl>
-		<AssemblyVersion>0.2.0</AssemblyVersion>
-		<VersionPrefix>0.2.0</VersionPrefix>
+		<AssemblyVersion>0.2.1</AssemblyVersion>
+		<VersionPrefix>0.2.1</VersionPrefix>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	</PropertyGroup>
