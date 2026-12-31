@@ -1,9 +1,13 @@
 ﻿using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using ControlzEx.Behaviors;
 using Gsof.Xaml.BlankWindow.Native;
+using Gsof.Xaml.Extensions;
+using WindowChrome = ControlzEx.WindowChrome;
 
 namespace Gsof.Xaml.BlankWindow
 {
@@ -29,6 +33,16 @@ namespace Gsof.Xaml.BlankWindow
 
         public static readonly DependencyProperty IgnoreTaskbarOnMaximizeProperty =
             DependencyProperty.Register("IgnoreTaskbarOnMaximize", typeof(bool), typeof(BlankWindow), new PropertyMetadata(false));
+
+        public WindowCornerPreference CornerPreference
+        {
+            get => (WindowCornerPreference)GetValue(CornerPreferenceProperty);
+            set => SetValue(CornerPreferenceProperty, value);
+        }
+
+        public static readonly DependencyProperty CornerPreferenceProperty =
+            DependencyProperty.Register(nameof(CornerPreference), typeof(WindowCornerPreference), typeof(BlankWindow),
+                new PropertyMetadata(WindowCornerPreference.Default));
 
         public Brush GlowBrush
         {
@@ -61,52 +75,65 @@ namespace Gsof.Xaml.BlankWindow
             DefaultStyleKeyProperty.OverrideMetadata(typeof(BlankWindow), new FrameworkPropertyMetadata(typeof(BlankWindow)));
         }
 
-        public override void OnApplyTemplate()
+        public BlankWindow()
         {
-            base.OnApplyTemplate();
             AddHandler(MouseDownEvent, new MouseButtonEventHandler(TitleBarMouseDown), true);
         }
 
-        protected virtual void TitleBarMouseDown(object sender, MouseButtonEventArgs e)
+        public override void OnApplyTemplate()
         {
-            var draggable = GetDraggable((DependencyObject)e.Source) || GetDraggable((DependencyObject)e.OriginalSource);
-            if (!draggable)
-            {
-                return;
-            }
-            // if UseNoneWindowStyle = true no movement, no maximize please
-            if (e.ChangedButton == MouseButton.Left)
-            {
-                var mPoint = Mouse.GetPosition(this);
+            base.OnApplyTemplate();
 
-                IntPtr windowHandle = new WindowInteropHelper(this).Handle;
-                UnsafeNativeMethods.ReleaseCapture();
-                var wpfPoint = PointToScreen(mPoint);
-                var x = Convert.ToInt16(wpfPoint.X);
-                var y = Convert.ToInt16(wpfPoint.Y);
-                var lParam = (ushort)x | (y << 16);
-                UnsafeNativeMethods.SendMessage(windowHandle, Constants.WM_NCLBUTTONDOWN, Constants.HT_CAPTION, lParam);
-                var canResize = ResizeMode == ResizeMode.CanResizeWithGrip || ResizeMode == ResizeMode.CanResize;
-                // we can maximize or restore the window if the title bar height is set (also if title bar is hidden)
-                //var isMouseOnTitlebar = mPoint.Y <= TitleBarHeight && TitleBarHeight > 0;
-                //if (e.ClickCount == 2 && canResize && isMouseOnTitlebar)
-                if (e.ClickCount == 2 && canResize)
+            foreach (var name in new[] { "PART_Icon", "PART_LeftWindowCommands", "PART_RightWindowCommands", "PART_WindowButtonCommands" })
+            {
+                GetTemplateChild(name)?.SetCurrentValue(WindowChrome.IsHitTestVisibleInChromeProperty, true);
+            }
+
+            // Native captions bypass WPF mouse events. Keep custom templates and overrides interactive.
+            var titleBar = GetTemplateChild(PART_TITLEBAR);
+            if (titleBar is Border { Child: null } bar && GetDraggable(bar)
+                && new MouseButtonEventHandler(TitleBarMouseDown).Method.DeclaringType == typeof(BlankWindow))
+            {
+                NonClientControlProperties.SetHitTestResult(bar, ControlzEx.Native.HT.CAPTION);
+            }
+            else if (titleBar is Control or ContentPresenter)
+            {
+                titleBar.SetCurrentValue(WindowChrome.IsHitTestVisibleInChromeProperty, true);
+            }
+            else if (titleBar is UIElement)
+            {
+                // Keep the empty edge resizable between controls.
+                foreach (var control in titleBar.ChildrenOfType<Control>())
                 {
-                    if (WindowState == WindowState.Maximized)
-                    {
-                        Microsoft.Windows.Shell.SystemCommands.RestoreWindow(this);
-                    }
-                    else
-                    {
-                        Microsoft.Windows.Shell.SystemCommands.MaximizeWindow(this);
-                    }
+                    control.SetCurrentValue(WindowChrome.IsHitTestVisibleInChromeProperty, true);
                 }
             }
         }
 
-        internal T GetPart<T>(string name) where T : DependencyObject
+        protected virtual void TitleBarMouseDown(object sender, MouseButtonEventArgs e)
         {
-            return GetTemplateChild(name) as T;
+            // Only the marked surface is draggable, not every button or input inside it.
+            if (e.ChangedButton != MouseButton.Left ||
+                !(GetDraggable((DependencyObject)e.Source) || GetDraggable((DependencyObject)e.OriginalSource)))
+            {
+                return;
+            }
+
+            if (e.ClickCount == 2 && (ResizeMode == ResizeMode.CanResize || ResizeMode == ResizeMode.CanResizeWithGrip))
+            {
+                if (WindowState == WindowState.Maximized)
+                    SystemCommands.RestoreWindow(this);
+                else
+                    SystemCommands.MaximizeWindow(this);
+                return;
+            }
+
+            // Window.DragMove does not restore a maximized window when dragging starts.
+            var point = PointToScreen(e.GetPosition(this));
+            var position = ((int)point.X & 0xffff) | ((int)point.Y << 16);
+            UnsafeNativeMethods.ReleaseCapture();
+            UnsafeNativeMethods.SendMessage(new WindowInteropHelper(this).Handle, Constants.WM_NCLBUTTONDOWN,
+                new IntPtr(Constants.HT_CAPTION), new IntPtr(position));
         }
 
         /// <summary>
@@ -117,7 +144,7 @@ namespace Gsof.Xaml.BlankWindow
             return WindowPlacementSettings ?? new WindowApplicationSettings(this);
         }
 
-        public IWindowPlacementSettings WindowPlacementSettings { get; set; }
+        public IWindowPlacementSettings? WindowPlacementSettings { get; set; }
 
         public static bool GetDraggable(DependencyObject obj)
         {

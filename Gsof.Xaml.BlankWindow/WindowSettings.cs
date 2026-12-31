@@ -57,8 +57,8 @@ namespace Gsof.Xaml.BlankWindow
             windowSettings.Attach();
         }
 
-        private Window _window;
-        private IWindowPlacementSettings _settings;
+        private readonly Window _window;
+        private readonly IWindowPlacementSettings _settings;
 
         public WindowSettings(Window window, IWindowPlacementSettings windowPlacementSettings)
         {
@@ -107,21 +107,30 @@ namespace Gsof.Xaml.BlankWindow
 
         private void Attach()
         {
-            if (_window != null)
-            {
-                _window.SourceInitialized += WindowSourceInitialized;
-                _window.Closed += WindowClosed;
-            }
+            // SetWindowPlacement can show a window whose handle was created before Show().
+            if (_window.IsVisible)
+                InitializeWindowState();
+            else
+                _window.IsVisibleChanged += WindowIsVisibleChanged;
         }
 
-        void WindowSourceInitialized(object sender, EventArgs e)
+        private void WindowIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!_window.IsVisible) return;
+
+            _window.IsVisibleChanged -= WindowIsVisibleChanged;
+            InitializeWindowState();
+        }
+
+        private void InitializeWindowState()
         {
             LoadWindowState();
             _window.StateChanged += WindowStateChanged;
             _window.Closing += WindowClosing;
+            _window.Closed += WindowClosed;
         }
 
-        private void WindowStateChanged(object sender, EventArgs e)
+        private void WindowStateChanged(object? sender, EventArgs e)
         {
             // save the settings on this state change, because hidden windows gets no window placements
             // all the saving stuff could be so much easier with ReactiveUI :-D 
@@ -131,20 +140,17 @@ namespace Gsof.Xaml.BlankWindow
             }
         }
 
-        private void WindowClosing(object sender, CancelEventArgs e)
+        private void WindowClosing(object? sender, CancelEventArgs e)
         {
             SaveWindowState();
         }
 
-        private void WindowClosed(object sender, EventArgs e)
+        private void WindowClosed(object? sender, EventArgs e)
         {
             SaveWindowState();
             _window.StateChanged -= WindowStateChanged;
             _window.Closing -= WindowClosing;
             _window.Closed -= WindowClosed;
-            _window.SourceInitialized -= WindowSourceInitialized;
-            _window = null;
-            _settings = null;
         }
     }
 }
