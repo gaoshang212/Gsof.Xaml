@@ -267,6 +267,13 @@ namespace Gsof.Xaml.BlankWindow
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (msg == (int)WM.DPICHANGED)
+            {
+                // UpdateCore already sized this edge in physical pixels. Ignore the suggested resize.
+                handled = true;
+                return IntPtr.Zero;
+            }
+
             if (msg == (int)WM.SHOWWINDOW)
             {
                 if((int)lParam == 3 && this.Visibility != Visibility.Visible) // 3 == SW_PARENTOPENING

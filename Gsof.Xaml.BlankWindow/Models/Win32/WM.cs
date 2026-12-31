@@ -775,6 +775,7 @@ namespace Gsof.Xaml.BlankWindow.Models.Win32
         WTSSESSION_CHANGE = 0x02B1,
         TABLET_FIRST = 0x02c0,
         TABLET_LAST = 0x02df,
+        DPICHANGED = 0x02E0,
         /// <summary>
         /// An application sends a WM_CUT message to an edit control or combo box to delete (cut) the current selection, if any, in the edit control and copy the deleted text to the clipboard in CF_TEXT format. 
         /// </summary>

@@ -259,6 +259,8 @@ namespace Gsof.Xaml.BlankWindow.Behaviours
         /// </summary>
         private void Show()
         {
+            // A system-DPI glow spanning two monitors can have its two corners scaled differently.
+            using var dpi = new Native.PerMonitorDpiScope();
             if (left != null) left.Show();
             if (right != null) right.Show();
             if (top != null) top.Show();
